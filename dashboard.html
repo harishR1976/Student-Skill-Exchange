@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Skill Sync — Project Collaboration Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============ DESIGN TOKENS ============ */
+:root {
+  --c-bg: #05070f;
+  --c-surface: rgba(255,255,255,0.04);
+  --c-surface2: rgba(255,255,255,0.07);
+  --c-border: rgba(255,255,255,0.08);
+  --c-border2: rgba(255,255,255,0.15);
+  --c-text: #e8ecf4;
+  --c-muted: #7a8599;
+  --c-accent: #00e5ff;
+  --c-accent2: #7c3aed;
+  --c-accent3: #f97316;
+  --c-green: #22c55e;
+  --c-red: #ef4444;
+  --c-yellow: #eab308;
+  --neon-glow: 0 0 20px rgba(0,229,255,0.3);
+  --card-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  --radius: 16px;
+  --radius-sm: 10px;
+  --font-head: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --sidebar-w: 240px;
+  --transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+}
+[data-theme="light"] {
+  --c-bg: #f0f4ff;
+  --c-surface: rgba(255,255,255,0.85);
+  --c-surface2: rgba(255,255,255,0.95);
+  --c-border: rgba(0,0,0,0.08);
+  --c-border2: rgba(0,0,0,0.15);
+  --c-text: #0f172a;
+  --c-muted: #64748b;
+  --card-shadow: 0 8px 32px rgba(0,0,0,0.1);
+}
+
+/* ============ RESET & BASE ============ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  background:var(--c-bg);
+  color:var(--c-text);
+  min-height:100vh;
+  overflow-x:hidden;
+  transition:background 0.4s,color 0.4s;
+}
+
+/* ============ BACKGROUND BLOBS ============ */
+.bg-blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.blob{
+  position:absolute;border-radius:50%;filter:blur(80px);opacity:0.12;
+  animation:blobFloat 12s ease-in-out infinite;
+}
+.blob-1{width:500px;height:500px;background:radial-gradient(#00e5ff,transparent);top:-100px;left:-100px;animation-delay:0s}
+.blob-2{width:400px;height:400px;background:radial-gradient(#7c3aed,transparent);bottom:-50px;right:-50px;animation-delay:-4s}
+.blob-3{width:300px;height:300px;background:radial-gradient(#f97316,transparent);top:50%;left:50%;animation-delay:-8s}
+@keyframes blobFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-30px) scale(1.05)}}
+[data-theme="light"] .blob{opacity:0.06}
+
+/* ============ SCROLLBAR ============ */
+::-webkit-scrollbar{width:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--c-border2);border-radius:10px}
+
+/* ============ LAYOUT ============ */
+.app{position:relative;z-index:1;display:flex;min-height:100vh}
+
+/* ============ SIDEBAR ============ */
+.sidebar{
+  width:var(--sidebar-w);
+  background:rgba(5,7,15,0.85);
+  backdrop-filter:blur(24px);
+  -webkit-backdrop-filter:blur(24px);
+  border-right:1px solid var(--c-border);
+  display:flex;flex-direction:column;
+  position:fixed;top:0;left:0;bottom:0;
+  z-index:100;
+  transition:transform 0.3s ease;
+}
+[data-theme="light"] .sidebar{background:rgba(240,244,255,0.92)}
+.sidebar-logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid var(--c-border);
+}
+.logo-mark{
+  font-family:var(--font-head);
+  font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,var(--c-accent),var(--c-accent2));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  letter-spacing:-0.5px;
+}
+.logo-sub{font-size:10px;color:var(--c-muted);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto}
+.nav-section-label{font-size:10px;color:var(--c-muted);letter-spacing:1.5px;text-transform:uppercase;padding:8px 8px 4px;margin-top:8px}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:11px 12px;border-radius:var(--radius-sm);
+  cursor:pointer;color:var(--c-muted);font-size:14px;font-weight:500;
+  transition:var(--transition);position:relative;margin-bottom:2px;
+  border:1px solid transparent;
+}
+.nav-item:hover{background:var(--c-surface);color:var(--c-text)}
+.nav-item.active{
+  background:linear-gradient(135deg,rgba(0,229,255,0.12),rgba(124,58,237,0.12));
+  color:var(--c-accent);border-color:rgba(0,229,255,0.2);
+}
+.nav-item.active .nav-icon{color:var(--c-accent)}
+.nav-icon{font-size:18px;min-width:20px;text-align:center}
+.nav-badge{
+  margin-left:auto;background:var(--c-accent);color:#000;
+  font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px;
+}
+
+.sidebar-footer{
+  padding:16px 12px;border-top:1px solid var(--c-border);
+}
+.user-mini{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--radius-sm);cursor:pointer;transition:var(--transition)}
+.user-mini:hover{background:var(--c-surface)}
+.user-mini-avatar{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--c-accent),var(--c-accent2));
+  display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;
+  flex-shrink:0;
+}
+.user-mini-info{flex:1;min-width:0}
+.user-mini-name{font-size:13px;font-weight:600;truncate:clip;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-mini-role{font-size:11px;color:var(--c-muted)}
+
+/* ============ MAIN CONTENT ============ */
+.main{
+  margin-left:var(--sidebar-w);
+  flex:1;
+  display:flex;flex-direction:column;
+  min-height:100vh;
+}
+.topbar{
+  position:sticky;top:0;z-index:50;
+  background:rgba(5,7,15,0.7);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--c-border);
+  padding:14px 28px;
+  display:flex;align-items:center;gap:16px;
+}
+[data-theme="light"] .topbar{background:rgba(240,244,255,0.85)}
+.topbar-title{font-family:var(--font-head);font-size:18px;font-weight:700;flex:1}
+.topbar-search{
+  display:flex;align-items:center;gap:8px;
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:40px;padding:8px 16px;flex:1;max-width:320px;
+}
+.topbar-search input{background:transparent;border:none;outline:none;color:var(--c-text);font-family:var(--font-body);font-size:14px;width:100%}
+.topbar-search input::placeholder{color:var(--c-muted)}
+
+.btn-icon{
+  width:38px;height:38px;border-radius:50%;
+  background:var(--c-surface);border:1px solid var(--c-border);
+  display:flex;align-items:center;justify-content:center;
+  cursor:pointer;color:var(--c-muted);font-size:16px;
+  transition:var(--transition);flex-shrink:0;
+}
+.btn-icon:hover{background:var(--c-surface2);color:var(--c-text);border-color:var(--c-border2)}
+
+.content{padding:28px;flex:1}
+
+/* ============ BUTTONS ============ */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:10px 20px;border-radius:40px;
+  font-family:var(--font-body);font-size:14px;font-weight:600;
+  cursor:pointer;transition:var(--transition);border:none;text-decoration:none;
+}
+.btn-primary{
+  background:linear-gradient(135deg,var(--c-accent),#0088cc);
+  color:#000;box-shadow:0 0 20px rgba(0,229,255,0.25);
+}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 0 30px rgba(0,229,255,0.4)}
+.btn-outline{background:transparent;color:var(--c-text);border:1px solid var(--c-border2)}
+.btn-outline:hover{background:var(--c-surface2);border-color:var(--c-accent)}
+.btn-ghost{background:transparent;color:var(--c-muted);border:1px solid var(--c-border)}
+.btn-ghost:hover{background:var(--c-surface);color:var(--c-text)}
+.btn-sm{padding:7px 14px;font-size:13px}
+.btn-purple{background:linear-gradient(135deg,var(--c-accent2),#a855f7);color:#fff;box-shadow:0 0 20px rgba(124,58,237,0.25)}
+.btn-purple:hover{transform:translateY(-1px);box-shadow:0 0 30px rgba(124,58,237,0.4)}
+.btn-orange{background:linear-gradient(135deg,var(--c-accent3),#fb923c);color:#fff}
+.btn-green{background:linear-gradient(135deg,var(--c-green),#16a34a);color:#fff}
+
+/* ============ CARDS ============ */
+.card{
+  background:var(--c-surface);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border:1px solid var(--c-border);
+  border-radius:var(--radius);
+  padding:24px;
+  box-shadow:var(--card-shadow);
+  transition:var(--transition);
+}
+.card:hover{border-color:var(--c-border2)}
+.card-sm{padding:16px}
+.card-hover:hover{transform:translateY(-2px);box-shadow:0 16px 48px rgba(0,0,0,0.5)}
+
+.glass-card{
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.1);
+  border-radius:var(--radius);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+}
+[data-theme="light"] .glass-card{background:rgba(255,255,255,0.7)}
+
+/* ============ GRID HELPERS ============ */
+.grid-2{display:grid;grid-template-columns:repeat(2,1fr);gap:20px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.flex{display:flex}.flex-col{flex-direction:column}.items-center{align-items:center}
+.justify-between{justify-content:space-between}.gap-4{gap:16px}.gap-3{gap:12px}.gap-2{gap:8px}
+.mt-4{margin-top:16px}.mt-6{margin-top:24px}.mt-8{margin-top:32px}
+.mb-2{margin-bottom:8px}.mb-4{margin-bottom:16px}.mb-6{margin-bottom:24px}
+
+/* ============ TEXT UTILS ============ */
+h1,h2,h3,h4{font-family:var(--font-head)}
+.text-accent{color:var(--c-accent)}
+.text-muted{color:var(--c-muted);font-size:13px}
+.text-sm{font-size:13px}.text-xs{font-size:11px}
+.text-lg{font-size:18px}.text-xl{font-size:22px}.text-2xl{font-size:28px}
+.font-bold{font-weight:700}.font-600{font-weight:600}
+.gradient-text{background:linear-gradient(135deg,var(--c-accent),var(--c-accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+
+/* ============ BADGE / TAG ============ */
+.badge{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;letter-spacing:0.3px;
+}
+.badge-cyan{background:rgba(0,229,255,0.12);color:var(--c-accent);border:1px solid rgba(0,229,255,0.2)}
+.badge-purple{background:rgba(124,58,237,0.12);color:#a78bfa;border:1px solid rgba(124,58,237,0.2)}
+.badge-green{background:rgba(34,197,94,0.12);color:var(--c-green);border:1px solid rgba(34,197,94,0.2)}
+.badge-orange{background:rgba(249,115,22,0.12);color:#fb923c;border:1px solid rgba(249,115,22,0.2)}
+.badge-red{background:rgba(239,68,68,0.12);color:#f87171;border:1px solid rgba(239,68,68,0.2)}
+.badge-yellow{background:rgba(234,179,8,0.12);color:#facc15;border:1px solid rgba(234,179,8,0.2)}
+
+/* ============ STAT CARD ============ */
+.stat-card{
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:var(--radius);padding:20px;
+  position:relative;overflow:hidden;
+}
+.stat-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:2px;
+  background:var(--stat-color,var(--c-accent));
+}
+.stat-num{font-family:var(--font-head);font-size:36px;font-weight:800;line-height:1;margin:8px 0 4px}
+.stat-label{font-size:12px;color:var(--c-muted);letter-spacing:0.5px;text-transform:uppercase}
+.stat-icon{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:32px;opacity:0.15}
+
+/* ============ PROGRESS BAR ============ */
+.progress-wrap{background:rgba(255,255,255,0.07);border-radius:20px;height:6px;overflow:hidden}
+.progress-bar{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--c-accent),var(--c-accent2));transition:width 1s ease}
+
+/* ============ AVATAR ============ */
+.avatar{
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-head);font-weight:700;flex-shrink:0;
+  background:linear-gradient(135deg,var(--c-accent),var(--c-accent2));color:#fff;
+}
+.avatar-sm{width:36px;height:36px;font-size:14px}
+.avatar-md{width:48px;height:48px;font-size:18px}
+.avatar-lg{width:64px;height:64px;font-size:24px}
+.avatar-xl{width:88px;height:88px;font-size:32px}
+
+/* ============ PAGE SECTIONS ============ */
+.page{display:none}
+.page.active{display:block;animation:fadeIn 0.3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ============ LANDING PAGE ============ */
+.landing{margin-left:0!important;background:var(--c-bg)}
+.landing-nav{
+  position:fixed;top:0;left:0;right:0;z-index:200;
+  padding:18px 48px;
+  display:flex;align-items:center;gap:24px;
+  background:rgba(5,7,15,0.8);
+  backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--c-border);
+}
+[data-theme="light"] .landing-nav{background:rgba(240,244,255,0.85)}
+.landing-nav-links{display:flex;gap:8px;flex:1;justify-content:center}
+.landing-nav-link{
+  padding:8px 16px;border-radius:40px;font-size:14px;font-weight:500;
+  color:var(--c-muted);cursor:pointer;transition:var(--transition);
+}
+.landing-nav-link:hover{color:var(--c-text);background:var(--c-surface)}
+
+.hero{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  text-align:center;padding:120px 48px 80px;position:relative;
+}
+.hero-eyebrow{
+  display:inline-flex;align-items:center;gap:8px;
+  background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);
+  border-radius:40px;padding:6px 16px;font-size:12px;color:var(--c-accent);
+  font-weight:600;letter-spacing:0.5px;margin-bottom:28px;
+}
+.hero-title{
+  font-family:var(--font-head);font-size:clamp(42px,6vw,80px);
+  font-weight:800;line-height:1.05;letter-spacing:-2px;
+  max-width:900px;margin:0 auto 24px;
+}
+.hero-desc{font-size:18px;color:var(--c-muted);max-width:580px;margin:0 auto 40px;line-height:1.7}
+.hero-ctas{display:flex;gap:16px;justify-content:center;flex-wrap:wrap}
+.hero-ctas .btn{padding:14px 32px;font-size:15px}
+
+.hero-stats{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:1px;
+  background:var(--c-border);border:1px solid var(--c-border);
+  border-radius:var(--radius);overflow:hidden;margin-top:80px;
+}
+.hero-stat-item{
+  background:var(--c-bg);padding:28px;text-align:center;
+}
+.hero-stat-num{font-family:var(--font-head);font-size:32px;font-weight:800}
+.hero-stat-label{font-size:12px;color:var(--c-muted);margin-top:4px}
+
+.features-section{padding:80px 48px;max-width:1200px;margin:0 auto}
+.section-header{text-align:center;margin-bottom:56px}
+.section-title{font-family:var(--font-head);font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-1px}
+.section-sub{font-size:16px;color:var(--c-muted);margin-top:12px;max-width:480px;margin-left:auto;margin-right:auto}
+
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.feature-card{
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:var(--radius);padding:28px;
+  transition:var(--transition);cursor:default;
+}
+.feature-card:hover{border-color:var(--c-border2);transform:translateY(-4px);box-shadow:var(--card-shadow)}
+.feature-icon{
+  width:48px;height:48px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:22px;margin-bottom:16px;
+}
+.fi-cyan{background:rgba(0,229,255,0.12);color:var(--c-accent)}
+.fi-purple{background:rgba(124,58,237,0.12);color:#a78bfa}
+.fi-orange{background:rgba(249,115,22,0.12);color:#fb923c}
+.fi-green{background:rgba(34,197,94,0.12);color:var(--c-green)}
+.fi-pink{background:rgba(236,72,153,0.12);color:#f472b6}
+.fi-yellow{background:rgba(234,179,8,0.12);color:#facc15}
+
+.feature-card h3{font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:8px}
+.feature-card p{font-size:13px;color:var(--c-muted);line-height:1.6}
+
+/* ============ AUTH PAGE ============ */
+.auth-wrap{
+  min-height:100vh;display:flex;align-items:center;justify-content:center;
+  padding:40px 20px;
+}
+.auth-box{
+  width:100%;max-width:420px;
+  background:var(--c-surface);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);
+  border:1px solid var(--c-border);border-radius:24px;
+  padding:40px;
+}
+.auth-logo{text-align:center;margin-bottom:32px}
+.auth-tabs{display:flex;background:rgba(255,255,255,0.05);border-radius:40px;padding:4px;margin-bottom:28px}
+.auth-tab{
+  flex:1;text-align:center;padding:9px;border-radius:36px;
+  font-size:14px;font-weight:600;cursor:pointer;
+  color:var(--c-muted);transition:var(--transition);
+}
+.auth-tab.active{background:linear-gradient(135deg,var(--c-accent),var(--c-accent2));color:#fff;}
+
+.form-group{margin-bottom:16px}
+.form-label{font-size:13px;color:var(--c-muted);font-weight:500;margin-bottom:6px;display:block}
+.form-input{
+  width:100%;padding:12px 16px;
+  background:rgba(255,255,255,0.05);border:1px solid var(--c-border);
+  border-radius:var(--radius-sm);color:var(--c-text);
+  font-family:var(--font-body);font-size:14px;
+  transition:var(--transition);outline:none;
+}
+[data-theme="light"] .form-input{background:rgba(0,0,0,0.04)}
+.form-input:focus{border-color:var(--c-accent);box-shadow:0 0 0 3px rgba(0,229,255,0.1)}
+.form-input::placeholder{color:var(--c-muted)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+select.form-input{cursor:pointer}
+select.form-input option{background:var(--c-bg)}
+
+/* ============ PROFILE COMPLETION ============ */
+.profile-complete-banner{
+  background:linear-gradient(135deg,rgba(0,229,255,0.08),rgba(124,58,237,0.08));
+  border:1px solid rgba(0,229,255,0.2);
+  border-radius:var(--radius);padding:20px 24px;
+  display:flex;align-items:center;gap:20px;margin-bottom:24px;
+}
+
+/* ============ ACTIVITY FEED ============ */
+.activity-item{
+  display:flex;align-items:flex-start;gap:12px;
+  padding:12px 0;border-bottom:1px solid var(--c-border);
+}
+.activity-item:last-child{border-bottom:none}
+.activity-dot{
+  width:8px;height:8px;border-radius:50%;margin-top:6px;flex-shrink:0;
+  background:var(--c-accent);
+}
+.activity-dot.purple{background:var(--c-accent2)}
+.activity-dot.green{background:var(--c-green)}
+.activity-dot.orange{background:var(--c-accent3)}
+.activity-time{font-size:11px;color:var(--c-muted)}
+
+/* ============ PARTNER CARD ============ */
+.partner-card{
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:var(--radius);padding:24px;
+  transition:var(--transition);
+}
+.partner-card:hover{border-color:rgba(0,229,255,0.3);transform:translateY(-2px);box-shadow:0 8px 32px rgba(0,229,255,0.08)}
+.partner-header{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+.partner-info h3{font-family:var(--font-head);font-size:16px;font-weight:700}
+.partner-info p{font-size:12px;color:var(--c-muted);margin-top:2px}
+.partner-skills{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.partner-footer{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--c-border)}
+.match-score{font-size:12px;color:var(--c-muted)}
+.match-score span{color:var(--c-green);font-weight:700}
+
+/* ============ REQUEST CARD ============ */
+.request-card{
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:var(--radius);padding:20px;
+  display:flex;align-items:flex-start;gap:16px;
+  transition:var(--transition);
+}
+.request-card:hover{border-color:var(--c-border2)}
+.request-info{flex:1}
+.request-info h4{font-family:var(--font-head);font-size:15px;font-weight:700;margin-bottom:4px}
+.request-actions{display:flex;gap:8px;margin-top:14px}
+
+/* ============ INTERNSHIP CARD ============ */
+.intern-card{
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:var(--radius);padding:22px;
+  transition:var(--transition);position:relative;overflow:hidden;
+}
+.intern-card::after{
+  content:'';position:absolute;top:0;right:0;
+  width:60px;height:60px;
+  background:radial-gradient(circle,rgba(0,229,255,0.06) 0%,transparent 70%);
+}
+.intern-card:hover{border-color:var(--c-border2);transform:translateY(-2px)}
+.intern-company{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.company-logo{
+  width:44px;height:44px;border-radius:10px;
+  background:var(--c-surface2);border:1px solid var(--c-border);
+  display:flex;align-items:center;justify-content:center;font-size:20px;
+}
+.intern-meta{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 16px}
+.intern-meta span{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--c-muted)}
+
+/* ============ EVENT CARD ============ */
+.event-card{
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:var(--radius);overflow:hidden;transition:var(--transition);
+}
+.event-card:hover{transform:translateY(-2px);border-color:var(--c-border2)}
+.event-banner{
+  height:100px;display:flex;align-items:center;justify-content:center;
+  font-size:36px;position:relative;overflow:hidden;
+}
+.event-body{padding:18px}
+.event-title{font-family:var(--font-head);font-size:15px;font-weight:700;margin-bottom:8px}
+.event-meta{font-size:12px;color:var(--c-muted);display:flex;flex-direction:column;gap:4px}
+.event-meta span{display:flex;align-items:center;gap:6px}
+.event-footer{display:flex;align-items:center;justify-content:space-between;margin-top:14px;padding-top:14px;border-top:1px solid var(--c-border)}
+
+/* ============ PORTFOLIO ============ */
+.portfolio-project{
+  background:var(--c-surface);border:1px solid var(--c-border);
+  border-radius:var(--radius);overflow:hidden;transition:var(--transition);
+}
+.portfolio-project:hover{border-color:var(--c-border2);transform:translateY(-2px)}
+.project-banner{
+  height:120px;display:flex;align-items:center;justify-content:center;
+  font-size:48px;background:linear-gradient(135deg,rgba(0,229,255,0.08),rgba(124,58,237,0.08));
+}
+.project-body{padding:18px}
+.project-title{font-family:var(--font-head);font-size:15px;font-weight:700;margin-bottom:6px}
+.project-stack{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.project-links{display:flex;gap:8px;margin-top:14px}
+
+/* ============ MOBILE MENU TOGGLE ============ */
+.mobile-menu-btn{display:none;position:fixed;top:14px;left:14px;z-index:300}
+.mobile-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:99}
+
+/* ============ NOTIFICATION DOT ============ */
+.notif-dot{
+  position:absolute;top:-2px;right:-2px;
+  width:8px;height:8px;border-radius:50%;background:var(--c-accent);
+  border:2px solid var(--c-bg);
+}
+
+/* ============ TRUST SCORE ============ */
+.trust-ring{
+  width:64px;height:64px;position:relative;flex-shrink:0;
+}
+.trust-ring svg{transform:rotate(-90deg)}
+.trust-ring-text{
+  position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-head);font-size:13px;font-weight:800;
+}
+
+/* ============ SEARCH FILTERS ============ */
+.filter-row{
+  display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px;
+}
+.filter-chip{
+  padding:7px 16px;border-radius:40px;font-size:13px;font-weight:500;
+  border:1px solid var(--c-border);background:transparent;color:var(--c-muted);
+  cursor:pointer;transition:var(--transition);
+}
+.filter-chip:hover,.filter-chip.active{
+  background:rgba(0,229,255,0.1);border-color:rgba(0,229,255,0.3);color:var(--c-accent);
+}
+.filter-select{
+  padding:7px 14px;border-radius:40px;font-size:13px;
+  border:1px solid var(--c-border);background:var(--c-surface);color:var(--c-text);
+  cursor:pointer;font-family:var(--font-body);outline:none;
+}
+.filter-select option{background:var(--c-bg)}
+
+/* ============ MODAL ============ */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:500;
+  background:rgba(0,0,0,0.7);backdrop-filter:blur(4px);
+  align-items:center;justify-content:center;padding:20px;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:var(--c-bg);border:1px solid var(--c-border);
+  border-radius:24px;padding:32px;width:100%;max-width:500px;
+  max-height:90vh;overflow-y:auto;
+  animation:modalIn 0.3s ease;
+}
+@keyframes modalIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+.modal-title{font-family:var(--font-head);font-size:20px;font-weight:700}
+
+/* ============ TOAST ============ */
+#toast-container{position:fixed;bottom:24px;right:24px;z-index:1000;display:flex;flex-direction:column;gap:8px}
+.toast{
+  padding:12px 20px;border-radius:12px;font-size:14px;font-weight:500;
+  background:var(--c-surface2);border:1px solid var(--c-border2);color:var(--c-text);
+  backdrop-filter:blur(16px);box-shadow:var(--card-shadow);
+  animation:toastIn 0.3s ease;display:flex;align-items:center;gap:10px;max-width:320px;
+}
+.toast.success{border-color:rgba(34,197,94,0.3);background:rgba(34,197,94,0.1)}
+.toast.error{border-color:rgba(239,68,68,0.3);background:rgba(239,68,68,0.1)}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}
+
+/* ============ COLLAB TIMELINE ============ */
+.collab-item{
+  display:flex;gap:16px;padding:16px 0;border-bottom:1px solid var(--c-border);
+}
+.collab-item:last-child{border-bottom:none}
+.collab-num{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--c-accent2),var(--c-accent));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-head);font-weight:800;font-size:14px;color:#fff;flex-shrink:0;
+}
+.collab-info{flex:1}
+.collab-info h4{font-size:14px;font-weight:600;margin-bottom:4px}
+.collab-info p{font-size:12px;color:var(--c-muted)}
+.collab-status-pill{
+  padding:4px 12px;border-radius:20px;font-size:11px;font-weight:700;
+  align-self:flex-start;
+}
+
+/* ============ ONBOARDING STEPS ============ */
+.step-indicator{
+  display:flex;align-items:center;gap:8px;margin-bottom:28px;
+}
+.step-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:var(--c-border2);transition:var(--transition);
+}
+.step-dot.active{background:var(--c-accent);width:24px;border-radius:4px}
+.step-dot.done{background:var(--c-green)}
+.step-content{display:none}
+.step-content.active{display:block;animation:fadeIn 0.3s ease}
+
+/* ============ SKILLS TAGS ============ */
+.skill-tag{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;
+  background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.1);color:var(--c-text);
+}
+[data-theme="light"] .skill-tag{background:rgba(0,0,0,0.06)}
+
+/* ============ RESPONSIVE ============ */
+@media(max-width:900px){
+  .main{margin-left:0}
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .mobile-menu-btn{display:flex}
+  .mobile-overlay.open{display:block}
+  .grid-3{grid-template-columns:repeat(2,1fr)}
+  .grid-4{grid-template-columns:repeat(2,1fr)}
+  .feature-grid{grid-template-columns:1fr}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+  .landing-nav{padding:16px 20px}
+  .landing-nav-links{display:none}
+  .hero{padding:100px 24px 60px}
+}
+@media(max-width:600px){
+  .grid-2{grid-template-columns:1fr}
+  .grid-3{grid-template-columns:1fr}
+  .grid-4{grid-template-columns:1fr}
+  .topbar-search{display:none}
+  .content{padding:18px}
+  .hero-stats{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+
+<!-- BACKGROUND BLOBS -->
+<div class="bg-blobs">
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<!-- MOBILE MENU TOGGLE -->
+<button class="btn-icon mobile-menu-btn" onclick="toggleSidebar()" id="menuBtn">☰</button>
+<div class="mobile-overlay" id="mobileOverlay" onclick="toggleSidebar()"></div>
+
+<!-- MODAL: Send Collab Request -->
+<div class="modal-overlay" id="requestModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Send Collaboration Request</div>
+      <button class="btn-icon" onclick="closeModal('requestModal')">✕</button>
+    </div>
+    <div id="modal-partner-info" style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--c-surface);border-radius:var(--radius-sm);margin-bottom:20px">
+      <div class="avatar avatar-md" id="modal-avatar">AK</div>
+      <div><div id="modal-name" style="font-weight:700"></div><div class="text-muted" id="modal-role"></div></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Project Title</label>
+      <input class="form-input" id="req-project" placeholder="e.g. AI-powered Study Planner">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Your Role</label>
+      <select class="form-input" id="req-role">
+        <option>Frontend Developer</option><option>Backend Developer</option>
+        <option>Full Stack Developer</option><option>ML Engineer</option>
+        <option>UI/UX Designer</option><option>DevOps / Cloud</option>
+        <option>Project Manager</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Message</label>
+      <textarea class="form-input" id="req-msg" rows="3" placeholder="Tell them about your project idea and what you're looking for..."></textarea>
+    </div>
+    <button class="btn btn-primary" style="width:100%" onclick="submitRequest()">🚀 Send Request</button>
+  </div>
+</div>
+
+<!-- MODAL: Event Register -->
+<div class="modal-overlay" id="eventModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="event-modal-title">Register for Event</div>
+      <button class="btn-icon" onclick="closeModal('eventModal')">✕</button>
+    </div>
+    <div id="event-modal-body"></div>
+    <div style="display:flex;gap:10px;margin-top:20px">
+      <button class="btn btn-primary" style="flex:1" onclick="confirmEvent()">✅ Confirm Registration</button>
+      <button class="btn btn-ghost" onclick="closeModal('eventModal')">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== APP STRUCTURE ======================== -->
+<div class="app" id="appRoot" style="display:none">
+  <!-- SIDEBAR -->
+  <nav class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">CampuSync</div>
+      <div class="logo-sub">Campus Collaboration Network</div>
+    </div>
+    <div class="sidebar-nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item active" onclick="navigate('dashboard')" data-page="dashboard">
+        <span class="nav-icon">🏠</span>Dashboard
+      </div>
+      <div class="nav-item" onclick="navigate('partners')" data-page="partners">
+        <span class="nav-icon">🔍</span>Find Partners
+      </div>
+      <div class="nav-item" onclick="navigate('requests')" data-page="requests">
+        <span class="nav-icon">🤝</span>Requests
+        <span class="nav-badge">3</span>
+      </div>
+      <div class="nav-item" onclick="navigate('collabs')" data-page="collabs">
+        <span class="nav-icon">⚡</span>My Collabs
+      </div>
+
+      <div class="nav-section-label">Discover</div>
+      <div class="nav-item" onclick="navigate('internships')" data-page="internships">
+        <span class="nav-icon">💼</span>Internships
+      </div>
+      <div class="nav-item" onclick="navigate('events')" data-page="events">
+        <span class="nav-icon">🏆</span>Events & Hackathons
+      </div>
+
+      <div class="nav-section-label">Profile</div>
+      <div class="nav-item" onclick="navigate('portfolio')" data-page="portfolio">
+        <span class="nav-icon">🎯</span>Portfolio
+      </div>
+      <div class="nav-item" onclick="navigate('profile')" data-page="profile">
+        <span class="nav-icon">👤</span>Edit Profile
+      </div>
+    </div>
+    <div class="sidebar-footer">
+      <div class="user-mini" onclick="navigate('profile')">
+        <div class="user-mini-avatar" id="sidebar-avatar">AK</div>
+        <div class="user-mini-info">
+          <div class="user-mini-name" id="sidebar-name">Arjun Kumar</div>
+          <div class="user-mini-role" id="sidebar-role">Full Stack Dev · SJCE</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;padding-left:4px">
+        <button class="btn-icon" onclick="toggleTheme()" title="Toggle theme" id="themeBtn">🌙</button>
+        <button class="btn-icon" onclick="logout()" title="Logout">🚪</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main" id="mainContent">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+      <div class="topbar-search">
+        <span style="color:var(--c-muted)">🔍</span>
+        <input type="text" placeholder="Search partners, skills, projects..." oninput="handleSearch(this.value)">
+      </div>
+      <div style="position:relative">
+        <button class="btn-icon" onclick="navigate('requests')">🔔
+          <div class="notif-dot"></div>
+        </button>
+      </div>
+      <button class="btn-icon" onclick="toggleTheme()" id="themeBtn2">🌙</button>
+    </div>
+
+    <!-- CONTENT -->
+    <div class="content">
+
+      <!-- ========== DASHBOARD ========== -->
+      <div class="page active" id="page-dashboard">
+        <div id="profile-complete-banner" class="profile-complete-banner">
+          <div style="flex:1">
+            <div style="font-weight:700;font-size:15px;margin-bottom:4px">Complete your profile to unlock all features</div>
+            <div style="font-size:13px;color:var(--c-muted);margin-bottom:10px">Add your skills, bio, and social links to increase your trust score</div>
+            <div class="progress-wrap" style="max-width:300px">
+              <div class="progress-bar" style="width:72%"></div>
+            </div>
+            <div class="text-xs text-muted" style="margin-top:6px">72% complete — Add GitHub link to reach 85%</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-family:var(--font-head);font-size:36px;font-weight:800;color:var(--c-accent)">72</div>
+            <div class="text-xs text-muted">Trust Score</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="navigate('profile')">Complete Profile</button>
+        </div>
+
+        <!-- Stats -->
+        <div class="grid-4">
+          <div class="stat-card" style="--stat-color:#00e5ff">
+            <div class="stat-label">Ongoing Collabs</div>
+            <div class="stat-num text-accent" id="stat-ongoing">3</div>
+            <div class="stat-icon">⚡</div>
+          </div>
+          <div class="stat-card" style="--stat-color:#22c55e">
+            <div class="stat-label">Completed</div>
+            <div class="stat-num" style="color:var(--c-green)" id="stat-completed">7</div>
+            <div class="stat-icon">✅</div>
+          </div>
+          <div class="stat-card" style="--stat-color:#7c3aed">
+            <div class="stat-label">Requests Sent</div>
+            <div class="stat-num" style="color:#a78bfa" id="stat-sent">12</div>
+            <div class="stat-icon">📤</div>
+          </div>
+          <div class="stat-card" style="--stat-color:#f97316">
+            <div class="stat-label">Profile Views</div>
+            <div class="stat-num" style="color:#fb923c">48</div>
+            <div class="stat-icon">👁️</div>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-6">
+          <!-- Quick Actions -->
+          <div class="card">
+            <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:16px">Quick Actions</div>
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <button class="btn btn-primary" style="justify-content:flex-start" onclick="navigate('partners')">🔍 Find a Project Partner</button>
+              <button class="btn btn-purple" style="justify-content:flex-start" onclick="navigate('requests')">🤝 View Pending Requests</button>
+              <button class="btn btn-orange" style="justify-content:flex-start" onclick="navigate('internships')">💼 Browse Internships</button>
+              <button class="btn btn-outline" style="justify-content:flex-start" onclick="navigate('events')">🏆 Upcoming Hackathons</button>
+            </div>
+          </div>
+
+          <!-- Recent Activity -->
+          <div class="card">
+            <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:8px">Recent Activity</div>
+            <div class="activity-item">
+              <div class="activity-dot"></div>
+              <div>
+                <div style="font-size:13px;font-weight:500">Priya accepted your collab request</div>
+                <div class="activity-time">2 hours ago · Smart Attendance System</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot purple"></div>
+              <div>
+                <div style="font-size:13px;font-weight:500">New request from Vishwa (ML Engineer)</div>
+                <div class="activity-time">5 hours ago · AI Crop Disease Detector</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot green"></div>
+              <div>
+                <div style="font-size:13px;font-weight:500">Project "EcoTrack" marked complete</div>
+                <div class="activity-time">Yesterday · Certificate generated</div>
+              </div>
+            </div>
+            <div class="activity-item">
+              <div class="activity-dot orange"></div>
+              <div>
+                <div style="font-size:13px;font-weight:500">Smart India Hackathon registration open</div>
+                <div class="activity-time">2 days ago · Deadline: Mar 15</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommended Partners Preview -->
+        <div class="mt-8">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+            <div>
+              <div style="font-family:var(--font-head);font-size:20px;font-weight:800">Recommended Partners</div>
+              <div class="text-muted">Based on your skills & department</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="navigate('partners')">See all →</button>
+          </div>
+          <div class="grid-3" id="dash-partners"></div>
+        </div>
+      </div>
+
+      <!-- ========== FIND PARTNERS ========== -->
+      <div class="page" id="page-partners">
+        <div style="margin-bottom:24px">
+          <div style="font-family:var(--font-head);font-size:26px;font-weight:800;margin-bottom:6px">Find Project Partners</div>
+          <div class="text-muted">Connect with verified students from colleges across Tamil Nadu</div>
+        </div>
+
+        <!-- Search & Filters -->
+        <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+          <div style="flex:1;min-width:200px;display:flex;align-items:center;gap:8px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:40px;padding:10px 18px">
+            <span>🔍</span>
+            <input id="partner-search" type="text" placeholder="Search by name, skill, project..." style="background:none;border:none;outline:none;color:var(--c-text);font-family:var(--font-body);font-size:14px;width:100%" oninput="filterPartners()">
+          </div>
+          <select class="filter-select" id="filter-college" onchange="filterPartners()">
+            <option value="">All Colleges</option>
+            <option>SJCE Mysore</option><option>MIT Chennai</option>
+            <option>Anna University</option><option>PSG Tech</option>
+            <option>Amrita Coimbatore</option><option>NIT Trichy</option>
+          </select>
+          <select class="filter-select" id="filter-dept" onchange="filterPartners()">
+            <option value="">All Depts</option>
+            <option>CSE</option><option>ECE</option><option>IT</option>
+            <option>MECH</option><option>CIVIL</option><option>AI&DS</option>
+          </select>
+          <select class="filter-select" id="filter-year" onchange="filterPartners()">
+            <option value="">All Years</option>
+            <option>1st Year</option><option>2nd Year</option>
+            <option>3rd Year</option><option>4th Year</option>
+          </select>
+        </div>
+        <div class="filter-row" id="skill-filters">
+          <span class="filter-chip active" onclick="setSkillFilter(this,'')">All Skills</span>
+          <span class="filter-chip" onclick="setSkillFilter(this,'React')">React</span>
+          <span class="filter-chip" onclick="setSkillFilter(this,'Python')">Python</span>
+          <span class="filter-chip" onclick="setSkillFilter(this,'ML')">ML/AI</span>
+          <span class="filter-chip" onclick="setSkillFilter(this,'Node.js')">Node.js</span>
+          <span class="filter-chip" onclick="setSkillFilter(this,'Flutter')">Flutter</span>
+          <span class="filter-chip" onclick="setSkillFilter(this,'UI/UX')">UI/UX</span>
+          <span class="filter-chip" onclick="setSkillFilter(this,'Java')">Java</span>
+        </div>
+
+        <div style="color:var(--c-muted);font-size:13px;margin-bottom:16px" id="partner-count">Showing 12 students</div>
+        <div class="grid-3" id="partners-grid"></div>
+      </div>
+
+      <!-- ========== REQUESTS ========== -->
+      <div class="page" id="page-requests">
+        <div style="margin-bottom:24px">
+          <div style="font-family:var(--font-head);font-size:26px;font-weight:800;margin-bottom:6px">Collaboration Requests</div>
+          <div class="text-muted">Manage incoming and outgoing collaboration requests</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:24px">
+          <button class="filter-chip active" onclick="switchReqTab(this,'incoming')">📥 Incoming (3)</button>
+          <button class="filter-chip" onclick="switchReqTab(this,'outgoing')">📤 Outgoing (5)</button>
+        </div>
+        <div id="req-incoming" style="display:flex;flex-direction:column;gap:14px"></div>
+        <div id="req-outgoing" style="display:none;flex-direction:column;gap:14px"></div>
+      </div>
+
+      <!-- ========== MY COLLABS ========== -->
+      <div class="page" id="page-collabs">
+        <div style="margin-bottom:24px">
+          <div style="font-family:var(--font-head);font-size:26px;font-weight:800;margin-bottom:6px">My Collaborations</div>
+          <div class="text-muted">Track your ongoing and completed project collaborations</div>
+        </div>
+        <div class="grid-4" style="margin-bottom:28px">
+          <div class="stat-card" style="--stat-color:#00e5ff"><div class="stat-label">Active</div><div class="stat-num text-accent">3</div></div>
+          <div class="stat-card" style="--stat-color:#22c55e"><div class="stat-label">Completed</div><div class="stat-num" style="color:var(--c-green)">7</div></div>
+          <div class="stat-card" style="--stat-color:#7c3aed"><div class="stat-label">Team Members</div><div class="stat-num" style="color:#a78bfa">14</div></div>
+          <div class="stat-card" style="--stat-color:#f97316"><div class="stat-label">Certs Earned</div><div class="stat-num" style="color:#fb923c">7</div></div>
+        </div>
+        <div class="card">
+          <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:16px">Active Collaborations</div>
+          <div id="active-collabs"></div>
+        </div>
+        <div class="card mt-4">
+          <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:16px">Completed Collaborations</div>
+          <div id="done-collabs"></div>
+        </div>
+      </div>
+
+      <!-- ========== INTERNSHIPS ========== -->
+      <div class="page" id="page-internships">
+        <div style="margin-bottom:24px">
+          <div style="font-family:var(--font-head);font-size:26px;font-weight:800;margin-bottom:6px">Internship Opportunities</div>
+          <div class="text-muted">Curated internships for verified college students</div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-chip active">All</span>
+          <span class="filter-chip">Remote</span>
+          <span class="filter-chip">On-site</span>
+          <span class="filter-chip">Paid</span>
+          <span class="filter-chip">Stipend ₹10k+</span>
+          <span class="filter-chip">6 Months</span>
+        </div>
+        <div class="grid-3" id="internships-grid"></div>
+      </div>
+
+      <!-- ========== EVENTS ========== -->
+      <div class="page" id="page-events">
+        <div style="margin-bottom:24px">
+          <div style="font-family:var(--font-head);font-size:26px;font-weight:800;margin-bottom:6px">Events & Hackathons</div>
+          <div class="text-muted">Upcoming competitions, workshops, and networking events</div>
+        </div>
+        <div class="filter-row">
+          <span class="filter-chip active">All</span>
+          <span class="filter-chip">Hackathons</span>
+          <span class="filter-chip">Workshops</span>
+          <span class="filter-chip">Webinars</span>
+          <span class="filter-chip">Conferences</span>
+        </div>
+        <div class="grid-3" id="events-grid"></div>
+      </div>
+
+      <!-- ========== PORTFOLIO ========== -->
+      <div class="page" id="page-portfolio">
+        <div style="margin-bottom:24px;display:flex;align-items:center;justify-content:space-between">
+          <div>
+            <div style="font-family:var(--font-head);font-size:26px;font-weight:800;margin-bottom:6px">My Portfolio</div>
+            <div class="text-muted">Showcase your verified projects and certifications</div>
+          </div>
+          <button class="btn btn-primary btn-sm" onclick="showToast('📁 Project upload feature coming soon!','info')">+ Add Project</button>
+        </div>
+        <div class="grid-3" id="portfolio-grid"></div>
+        <div class="card mt-6">
+          <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:16px">🏅 Certificates</div>
+          <div id="certs-list" style="display:flex;flex-direction:column;gap:12px"></div>
+        </div>
+      </div>
+
+      <!-- ========== PROFILE ========== -->
+      <div class="page" id="page-profile">
+        <div style="margin-bottom:24px;display:flex;align-items:center;justify-content:space-between">
+          <div style="font-family:var(--font-head);font-size:26px;font-weight:800">Edit Profile</div>
+          <button class="btn btn-primary btn-sm" onclick="saveProfile()">💾 Save Changes</button>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:20px">Basic Information</div>
+            <!-- Avatar -->
+            <div style="text-align:center;margin-bottom:24px">
+              <div class="avatar avatar-xl" id="profile-avatar-preview" style="margin:0 auto 12px;position:relative;cursor:pointer;background:linear-gradient(135deg,#00e5ff,#7c3aed)">AK</div>
+              <label class="btn btn-ghost btn-sm" style="cursor:pointer">
+                📷 Change Photo
+                <input type="file" accept="image/*" style="display:none" onchange="previewPhoto(event)">
+              </label>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Full Name</label>
+              <input class="form-input" id="p-name" value="Arjun Kumar">
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">College</label>
+                <select class="form-input" id="p-college">
+                  <option selected>SJCE Mysore</option>
+                  <option>MIT Chennai</option><option>Anna University</option>
+                  <option>PSG Tech</option><option>Amrita</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Department</label>
+                <select class="form-input" id="p-dept">
+                  <option selected>CSE</option><option>ECE</option>
+                  <option>IT</option><option>AI&DS</option><option>MECH</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Year</label>
+                <select class="form-input">
+                  <option>1st Year</option><option>2nd Year</option>
+                  <option selected>3rd Year</option><option>4th Year</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Primary Skill</label>
+                <input class="form-input" value="Full Stack Development">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bio</label>
+              <textarea class="form-input" rows="3" id="p-bio">Passionate full-stack developer. Love building products that solve real problems. Open to collaborating on web apps and AI projects.</textarea>
+            </div>
+          </div>
+          <div>
+            <div class="card mb-4">
+              <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:16px">Social Links</div>
+              <div class="form-group">
+                <label class="form-label">GitHub URL</label>
+                <input class="form-input" placeholder="https://github.com/username">
+              </div>
+              <div class="form-group">
+                <label class="form-label">LinkedIn URL</label>
+                <input class="form-input" placeholder="https://linkedin.com/in/username">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Portfolio Website</label>
+                <input class="form-input" placeholder="https://yourportfolio.dev">
+              </div>
+            </div>
+            <div class="card">
+              <div style="font-family:var(--font-head);font-size:16px;font-weight:700;margin-bottom:12px">Skills</div>
+              <div id="skills-display" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px">
+                <span class="skill-tag">React.js</span><span class="skill-tag">Node.js</span>
+                <span class="skill-tag">MongoDB</span><span class="skill-tag">Python</span>
+                <span class="skill-tag">UI/UX</span><span class="skill-tag">Firebase</span>
+              </div>
+              <div style="display:flex;gap:8px">
+                <input class="form-input" id="skill-input" placeholder="Add a skill..." style="flex:1" onkeydown="if(event.key==='Enter')addSkill()">
+                <button class="btn btn-outline btn-sm" onclick="addSkill()">Add</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- end content -->
+  </div><!-- end main -->
+</div><!-- end app -->
+
+<!-- ======================== LANDING PAGE ======================== -->
+<div id="landingPage">
+  <!-- NAV -->
+  <nav class="landing-nav">
+    <div class="logo-mark" style="font-family:var(--font-head);font-size:20px;font-weight:800;background:linear-gradient(135deg,#00e5ff,#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">CampuSync</div>
+    <div class="landing-nav-links">
+      <span class="landing-nav-link">Features</span>
+      <span class="landing-nav-link">For Students</span>
+      <span class="landing-nav-link">Colleges</span>
+      <span class="landing-nav-link">About</span>
+    </div>
+    <div style="display:flex;gap:10px;margin-left:auto">
+      <button class="btn btn-ghost btn-sm" onclick="showAuth('login')">Login</button>
+      <button class="btn btn-primary btn-sm" onclick="showAuth('register')">Get Started →</button>
+      <button class="btn-icon" onclick="toggleTheme()" id="landingThemeBtn">🌙</button>
+    </div>
+  </nav>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div>
+      <div class="hero-eyebrow">✨ Verified Campus Network · Tamil Nadu</div>
+      <h1 class="hero-title">
+        Find Your<br>
+        <span class="gradient-text">Perfect Project</span><br>
+        Partner Today
+      </h1>
+      <p class="hero-desc">CampuSync connects verified college students for real project collaborations — peer-to-peer skill exchange, hackathon teams, and career-ready portfolios.</p>
+      <div class="hero-ctas">
+        <button class="btn btn-primary" onclick="showAuth('register')">🚀 Join Free — Get Started</button>
+        <button class="btn btn-outline" onclick="showAuth('login')">Login to Dashboard</button>
+      </div>
+      <div class="hero-stats" style="max-width:700px;margin:60px auto 0">
+        <div class="hero-stat-item">
+          <div class="hero-stat-num gradient-text">2,400+</div>
+          <div class="hero-stat-label">Verified Students</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num gradient-text">850+</div>
+          <div class="hero-stat-label">Projects Completed</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num gradient-text">45+</div>
+          <div class="hero-stat-label">Colleges</div>
+        </div>
+        <div class="hero-stat-item">
+          <div class="hero-stat-num gradient-text">96%</div>
+          <div class="hero-stat-label">Team Match Rate</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="features-section">
+    <div class="section-header">
+      <h2 class="section-title">Everything students need to <span class="gradient-text">collaborate & grow</span></h2>
+      <p class="section-sub">One platform built for the unique needs of Indian college students</p>
+    </div>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon fi-cyan">🤝</div>
+        <h3>Smart Partner Matching</h3>
+        <p>Find project partners filtered by skill, college, department, and year. No more "I don't have a team" excuses at hackathons.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-purple">🔐</div>
+        <h3>Verified Identity</h3>
+        <p>College email-based verification system. Build trust with a dynamic trust score that grows with your activity.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-orange">📊</div>
+        <h3>Collaboration Tracking</h3>
+        <p>Track ongoing and completed projects with detailed stats. Auto-generate certificates upon project completion.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-green">💼</div>
+        <h3>Skill Exchange</h3>
+        <p>Teach what you know, learn what you need. Peer-to-peer skill sessions verified and recorded on your profile.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-pink">🎯</div>
+        <h3>Verified Portfolio</h3>
+        <p>Showcase real projects with verified collaborator proof. Impress recruiters with collaboration evidence beyond GitHub links.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon fi-yellow">🏆</div>
+        <h3>Events & Internships</h3>
+        <p>Centralized discovery for hackathons, workshops, and internships specifically for Tamil Nadu college students.</p>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:48px">
+      <button class="btn btn-primary" onclick="showAuth('register')" style="padding:14px 36px;font-size:15px">Start Collaborating Free →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ======================== AUTH PAGE ======================== -->
+<div id="authPage" style="display:none">
+  <div class="auth-wrap">
+    <div class="auth-box">
+      <div class="auth-logo">
+        <div style="font-family:var(--font-head);font-size:28px;font-weight:800;background:linear-gradient(135deg,#00e5ff,#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">CampuSync</div>
+        <div style="font-size:13px;color:var(--c-muted);margin-top:4px">Campus Collaboration Network</div>
+      </div>
+
+      <div class="auth-tabs">
+        <div class="auth-tab active" onclick="switchAuthTab('login')" id="tab-login">Login</div>
+        <div class="auth-tab" onclick="switchAuthTab('register')" id="tab-register">Register</div>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <div id="form-login">
+        <div class="form-group">
+          <label class="form-label">College Email</label>
+          <input class="form-input" type="email" id="login-email" placeholder="yourname@college.edu">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input class="form-input" type="password" id="login-pass" placeholder="Enter your password">
+        </div>
+        <div style="text-align:right;margin-bottom:16px">
+          <span style="font-size:12px;color:var(--c-accent);cursor:pointer">Forgot password?</span>
+        </div>
+        <button class="btn btn-primary" style="width:100%;padding:13px" onclick="doLogin()">🚀 Login to Dashboard</button>
+        <div style="text-align:center;margin-top:16px;font-size:13px;color:var(--c-muted)">
+          Demo: use any email & password
+        </div>
+        <div style="text-align:center;margin-top:16px">
+          <button class="btn btn-ghost" style="width:100%;font-size:13px" onclick="document.getElementById('landingPage').style.display='block';document.getElementById('authPage').style.display='none'">← Back to Home</button>
+        </div>
+      </div>
+
+      <!-- REGISTER FORM -->
+      <div id="form-register" style="display:none">
+        <div class="step-indicator">
+          <div class="step-dot active" id="sd1"></div>
+          <div class="step-dot" id="sd2"></div>
+          <div class="step-dot" id="sd3"></div>
+        </div>
+
+        <!-- Step 1 -->
+        <div class="step-content active" id="step-1">
+          <div style="font-family:var(--font-head);font-size:17px;font-weight:700;margin-bottom:4px">Create your account</div>
+          <div class="text-muted mb-4" style="margin-bottom:16px">Step 1 of 3 — Basic Info</div>
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input class="form-input" id="r-name" placeholder="Your full name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">College Email</label>
+            <input class="form-input" type="email" id="r-email" placeholder="name@college.edu.in">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input class="form-input" type="password" id="r-pass" placeholder="Min 8 characters">
+          </div>
+          <button class="btn btn-primary" style="width:100%;padding:12px" onclick="nextStep(2)">Continue →</button>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="step-content" id="step-2">
+          <div style="font-family:var(--font-head);font-size:17px;font-weight:700;margin-bottom:4px">College Details</div>
+          <div class="text-muted" style="margin-bottom:16px">Step 2 of 3 — Your Academic Profile</div>
+          <div class="form-group">
+            <label class="form-label">College Name</label>
+            <select class="form-input" id="r-college">
+              <option value="">Select your college</option>
+              <option>SJCE Mysore</option><option>MIT Chennai</option>
+              <option>Anna University Chennai</option><option>PSG Tech Coimbatore</option>
+              <option>Amrita Coimbatore</option><option>NIT Trichy</option>
+              <option>Thiagarajar College of Engineering</option><option>Other</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Department</label>
+              <select class="form-input" id="r-dept">
+                <option value="">Dept</option>
+                <option>CSE</option><option>ECE</option><option>IT</option>
+                <option>AI&DS</option><option>MECH</option><option>CIVIL</option><option>EEE</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Year</label>
+              <select class="form-input" id="r-year">
+                <option value="">Year</option>
+                <option>1st Year</option><option>2nd Year</option>
+                <option>3rd Year</option><option>4th Year</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="nextStep(1)" style="flex:1">← Back</button>
+            <button class="btn btn-primary" style="flex:2;padding:12px" onclick="nextStep(3)">Continue →</button>
+          </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="step-content" id="step-3">
+          <div style="font-family:var(--font-head);font-size:17px;font-weight:700;margin-bottom:4px">Your Skills</div>
+          <div class="text-muted" style="margin-bottom:16px">Step 3 of 3 — What can you bring to the team?</div>
+          <div class="form-group">
+            <label class="form-label">Primary Skill</label>
+            <select class="form-input">
+              <option value="">Select primary skill</option>
+              <option>Frontend Development</option><option>Backend Development</option>
+              <option>Full Stack Development</option><option>Machine Learning</option>
+              <option>Mobile App (Flutter/React Native)</option><option>UI/UX Design</option>
+              <option>Data Science</option><option>DevOps / Cloud</option><option>Cybersecurity</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Short Bio</label>
+            <textarea class="form-input" rows="3" id="r-bio" placeholder="What kind of projects excite you? What are you looking for?"></textarea>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost btn-sm" onclick="nextStep(2)" style="flex:1">← Back</button>
+            <button class="btn btn-primary" style="flex:2;padding:12px" onclick="doRegister()">🚀 Create Account</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================
+   DATA
+============================================================ */
+const PARTNERS_DATA = [
+  {id:1,name:'Priya Subramanian',initials:'PS',college:'Anna University',dept:'CSE',year:'3rd Year',primary:'Machine Learning',skills:['Python','TensorFlow','scikit-learn','Pandas'],bio:'ML enthusiast building AI solutions for agriculture.',match:94,status:'available',gradient:'135deg,#7c3aed,#a855f7'},
+  {id:2,name:'Karthik Raj',initials:'KR',college:'PSG Tech',dept:'ECE',year:'4th Year',primary:'Embedded Systems',skills:['C++','Arduino','IoT','PCB Design'],bio:'IoT developer connecting hardware to the cloud.',match:87,status:'available',gradient:'135deg,#f97316,#fb923c'},
+  {id:3,name:'Ananya Krishnan',initials:'AK',college:'MIT Chennai',dept:'CSE',year:'2nd Year',primary:'UI/UX Design',skills:['Figma','React','Tailwind','Motion'],bio:'Designing experiences that feel alive and purposeful.',match:91,status:'available',gradient:'135deg,#ec4899,#f472b6'},
+  {id:4,name:'Vishwa Sekar',initials:'VS',college:'SJCE Mysore',dept:'AI&DS',year:'3rd Year',primary:'ML/AI',skills:['Python','PyTorch','OpenCV','NLP'],bio:'Computer Vision researcher working on crop disease detection.',match:89,status:'available',gradient:'135deg,#22c55e,#16a34a'},
+  {id:5,name:'Deepika Nair',initials:'DN',college:'NIT Trichy',dept:'IT',year:'4th Year',primary:'Fullstack Dev',skills:['React','Node.js','MongoDB','AWS'],bio:'Building scalable web apps. 2x hackathon winner.',match:96,status:'available',gradient:'135deg,#00e5ff,#0088cc'},
+  {id:6,name:'Rahul Pandian',initials:'RP',college:'Amrita Coimbatore',dept:'CSE',year:'3rd Year',primary:'Mobile Dev',skills:['Flutter','Dart','Firebase','REST APIs'],bio:'Cross-platform app developer with 5 apps on Play Store.',match:82,status:'available',gradient:'135deg,#eab308,#facc15'},
+  {id:7,name:'Meera Anand',initials:'MA',college:'Anna University',dept:'ECE',year:'2nd Year',primary:'IoT & Cloud',skills:['AWS','Raspberry Pi','MQTT','Python'],bio:'Smart city solutions enthusiast.',match:78,status:'available',gradient:'135deg,#7c3aed,#6d28d9'},
+  {id:8,name:'Suresh Kumar',initials:'SK',college:'PSG Tech',dept:'CSE',year:'4th Year',primary:'Cybersecurity',skills:['Penetration Testing','Linux','Python','Networking'],bio:'Ethical hacker. CTF competitor.',match:73,status:'busy',gradient:'135deg,#ef4444,#dc2626'},
+  {id:9,name:'Tamilarasi V',initials:'TV',college:'MIT Chennai',dept:'AI&DS',year:'3rd Year',primary:'Data Science',skills:['Python','SQL','Tableau','R'],bio:'Turning raw data into actionable insights.',match:85,status:'available',gradient:'135deg,#f97316,#ea580c'},
+  {id:10,name:'Arun Selvam',initials:'AS',college:'NIT Trichy',dept:'CSE',year:'2nd Year',primary:'Backend Dev',skills:['Django','PostgreSQL','Docker','Redis'],bio:'Backend architect obsessed with performance.',match:88,status:'available',gradient:'135deg,#00e5ff,#7c3aed'},
+  {id:11,name:'Pavithra S',initials:'PS',college:'Thiagarajar CE',dept:'IT',year:'3rd Year',primary:'Frontend Dev',skills:['React','TypeScript','Next.js','CSS'],bio:'Pixel-perfect UI developer. Loves animations.',match:92,status:'available',gradient:'135deg,#ec4899,#8b5cf6'},
+  {id:12,name:'Madhan Raj',initials:'MR',college:'SJCE Mysore',dept:'MECH',year:'4th Year',primary:'CAD & Robotics',skills:['SolidWorks','MATLAB','ROS','Python'],bio:'Robotics enthusiast building autonomous systems.',match:71,status:'available',gradient:'135deg,#22c55e,#059669'},
+];
+
+const INTERNSHIPS_DATA = [
+  {emoji:'🔷',company:'Zoho Corporation',role:'Software Development Intern',dept:'Backend Engineering',location:'Chennai, TN',type:'On-site',duration:'6 months',stipend:'₹25,000/month',skills:['Java','SQL','REST APIs'],deadline:'Mar 15, 2026',badge:'Hot'},
+  {emoji:'🟠',company:'Freshworks',role:'Frontend Developer Intern',dept:'Product Team',location:'Chennai, TN',type:'Hybrid',duration:'3 months',stipend:'₹20,000/month',skills:['React','JavaScript','CSS'],deadline:'Mar 25, 2026',badge:'New'},
+  {emoji:'🟢',company:'Infosys (Springboard)',role:'AI/ML Intern',dept:'Innovation Lab',location:'Mysore / Remote',type:'Remote',duration:'2 months',stipend:'₹15,000/month',skills:['Python','ML','TensorFlow'],deadline:'Apr 1, 2026',badge:''},
+  {emoji:'🔴',company:'Tata Consultancy Services',role:'Cloud Infrastructure Intern',dept:'Platform Engineering',location:'Bangalore',type:'Hybrid',duration:'6 months',stipend:'₹18,000/month',skills:['AWS','Linux','Docker'],deadline:'Mar 30, 2026',badge:''},
+  {emoji:'🔵',company:'Ola Electric',role:'Embedded Systems Intern',dept:'EV Tech',location:'Bangalore',type:'On-site',duration:'3 months',stipend:'₹22,000/month',skills:['C++','RTOS','CAN Bus'],deadline:'Apr 10, 2026',badge:'Hot'},
+  {emoji:'🟣',company:'Unacademy',role:'Data Science Intern',dept:'Analytics',location:'Remote',type:'Remote',duration:'3 months',stipend:'₹12,000/month',skills:['Python','SQL','Visualization'],deadline:'Apr 5, 2026',badge:'New'},
+];
+
+const EVENTS_DATA = [
+  {emoji:'🏆',title:'Smart India Hackathon 2026',org:'Ministry of Education',date:'Mar 22–24, 2026',location:'Multiple Venues, India',type:'Hackathon',prize:'₹1 Lakh',mode:'Hybrid',deadline:'Mar 10',banner:'linear-gradient(135deg,#7c3aed,#00e5ff)',badge:'National'},
+  {emoji:'⚡',title:'HackWithInfy 2026',org:'Infosys',date:'Apr 5, 2026',location:'Online',type:'Hackathon',prize:'₹50,000',mode:'Online',deadline:'Mar 20',banner:'linear-gradient(135deg,#00e5ff,#0088cc)',badge:'Corporate'},
+  {emoji:'🤖',title:'AI/ML Workshop – Beginner to Pro',org:'SJCE Innovation Club',date:'Mar 8, 2026',location:'SJCE Mysore',type:'Workshop',prize:'Certificate',mode:'Offline',deadline:'Mar 6',banner:'linear-gradient(135deg,#f97316,#eab308)',badge:'Free'},
+  {emoji:'🌐',title:'Open Source Day Tamil Nadu',org:'GitHub Education',date:'Apr 12, 2026',location:'Chennai + Online',type:'Conference',prize:'Swag Kit',mode:'Hybrid',deadline:'Apr 5',banner:'linear-gradient(135deg,#22c55e,#00e5ff)',badge:'Open Source'},
+  {emoji:'🔐',title:'CyberHunt CTF 2026',org:'DRDO & Amrita',date:'Mar 30, 2026',location:'Online',type:'Competition',prize:'₹30,000',mode:'Online',deadline:'Mar 25',banner:'linear-gradient(135deg,#ef4444,#7c3aed)',badge:'Security'},
+  {emoji:'🚀',title:'Startup Idea Pitch – EdTech',org:'NASSCOM',date:'Apr 20, 2026',location:'Coimbatore',type:'Conference',prize:'Mentorship + Funding',mode:'Offline',deadline:'Apr 10',banner:'linear-gradient(135deg,#f97316,#ec4899)',badge:'Startup'},
+];
+
+const PORTFOLIO_DATA = [
+  {emoji:'🌾',title:'AI Crop Disease Detector',desc:'CV model detecting leaf diseases with 94% accuracy. Flutter mobile app for farmers.',stack:['Python','TensorFlow','Flutter','FastAPI'],github:true,live:true,collab:3,status:'completed'},
+  {emoji:'📡',title:'Smart Attendance System',desc:'RFID + Face recognition attendance system for colleges. Real-time dashboard.',stack:['React','Node.js','OpenCV','MongoDB'],github:true,live:false,collab:2,status:'ongoing'},
+  {emoji:'🌱',title:'EcoTrack – Carbon Footprint',desc:'Personal carbon footprint tracker with gamified reduction goals and peer challenges.',stack:['React Native','Firebase','Chart.js'],github:true,live:true,collab:4,status:'completed'},
+];
+
+const CERTS_DATA = [
+  {title:'Project Collaboration Certificate',project:'EcoTrack',date:'Jan 2026',collab:'Priya S, Karthik R, Ananya K',emoji:'🏅'},
+  {title:'Hackathon Participation – SIH 2025',project:'Smart India Hackathon',date:'Dec 2025',collab:'Team QuadCore (5 members)',emoji:'🏆'},
+  {title:'Project Collaboration Certificate',project:'AI Crop Disease Detector',date:'Nov 2025',collab:'Vishwa S, Deepika N',emoji:'🏅'},
+];
+
+const INCOMING_REQUESTS = [
+  {id:1,from:'Vishwa Sekar',initials:'VS',college:'SJCE · AI&DS · 3rd Year',project:'AI Crop Disease Detector',role:'Backend Developer',msg:"Hey! I saw your profile. I'm building a crop disease detector using OpenCV and need a solid backend dev. You interested?",time:'5 hours ago',gradient:'135deg,#22c55e,#16a34a'},
+  {id:2,from:'Deepika Nair',initials:'DN',college:'NIT Trichy · IT · 4th Year',project:'Student Marketplace App',role:'Frontend Developer',msg:"Building a campus marketplace for NITK students. Your React skills would be perfect for the frontend!",time:'1 day ago',gradient:'135deg,#00e5ff,#0088cc'},
+  {id:3,from:'Rahul Pandian',initials:'RP',college:'Amrita · CSE · 3rd Year',project:'SIH 2026 Team',role:'Fullstack Dev',msg:"Forming a team for Smart India Hackathon 2026. We need a fullstack dev. Interested?",time:'2 days ago',gradient:'135deg,#eab308,#facc15'},
+];
+const OUTGOING_REQUESTS = [
+  {id:4,to:'Priya Subramanian',initials:'PS',college:'Anna University · ML Engineer',project:'Smart Attendance System',role:'ML Developer',status:'accepted',time:'3 days ago',gradient:'135deg,#7c3aed,#a855f7'},
+  {id:5,to:'Ananya Krishnan',initials:'AK',college:'MIT Chennai · UI/UX',project:'CampusFind App',role:'UI/UX Designer',status:'pending',time:'4 days ago',gradient:'135deg,#ec4899,#f472b6'},
+  {id:6,to:'Karthik Raj',initials:'KR',college:'PSG Tech · ECE',project:'IoT Smart Campus',role:'Hardware Dev',status:'rejected',time:'1 week ago',gradient:'135deg,#f97316,#fb923c'},
+  {id:7,to:'Meera Anand',initials:'MA',college:'Anna University · Cloud',project:'EcoTrack 2.0',role:'Cloud Engineer',status:'pending',time:'1 week ago',gradient:'135deg,#7c3aed,#6d28d9'},
+  {id:8,to:'Tamilarasi V',initials:'TV',college:'MIT Chennai · Data Science',project:'Student Analytics Dashboard',role:'Data Analyst',status:'pending',time:'2 weeks ago',gradient:'135deg,#f97316,#ea580c'},
+];
+
+const ACTIVE_COLLABS = [
+  {num:1,title:'Smart Attendance System',partner:'Priya S',role:'Frontend Dev',progress:65,since:'Jan 15, 2026',gradient:'135deg,#00e5ff,#7c3aed'},
+  {num:2,title:'Student Marketplace',partner:'Deepika N, Rahul P',role:'Backend Dev',progress:30,since:'Feb 1, 2026',gradient:'135deg,#7c3aed,#ec4899'},
+  {num:3,title:'SIH 2026 Project',partner:'Team (4 members)',role:'Fullstack Dev',progress:15,since:'Feb 10, 2026',gradient:'135deg,#f97316,#eab308'},
+];
+const DONE_COLLABS = [
+  {num:1,title:'EcoTrack – Carbon Footprint',partner:'Priya S, Karthik R, Ananya K',role:'Lead Dev',date:'Jan 2026',cert:true,gradient:'135deg,#22c55e,#16a34a'},
+  {num:2,title:'AI Crop Disease Detector',partner:'Vishwa S, Deepika N',role:'Backend Dev',date:'Nov 2025',cert:true,gradient:'135deg,#f97316,#ea580c'},
+];
+
+/* ============================================================
+   STATE
+============================================================ */
+let currentPage = 'dashboard';
+let currentUser = null;
+let activeSkillFilter = '';
+let currentRegisterStep = 1;
+let selectedPartner = null;
+
+/* ============================================================
+   INIT
+============================================================ */
+window.onload = () => {
+  const saved = localStorage.getItem('campusync_user');
+  if (saved) {
+    currentUser = JSON.parse(saved);
+    showApp();
+  } else {
+    // show landing
+  }
+};
+
+/* ============================================================
+   AUTH FUNCTIONS
+============================================================ */
+function showAuth(tab='login') {
+  document.getElementById('landingPage').style.display = 'none';
+  document.getElementById('authPage').style.display = 'block';
+  document.getElementById('appRoot').style.display = 'none';
+  switchAuthTab(tab);
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('form-login').style.display = tab==='login'?'block':'none';
+  document.getElementById('form-register').style.display = tab==='register'?'block':'none';
+  document.getElementById('tab-login').classList.toggle('active', tab==='login');
+  document.getElementById('tab-register').classList.toggle('active', tab==='register');
+  if (tab==='register') { currentRegisterStep=1; showStep(1); }
+}
+
+function nextStep(step) {
+  // Basic validation
+  if (step===2) {
+    const n = document.getElementById('r-name').value.trim();
+    const e = document.getElementById('r-email').value.trim();
+    const p = document.getElementById('r-pass').value.trim();
+    if (!n||!e||!p) { showToast('Please fill all fields','error'); return; }
+    if (p.length < 6) { showToast('Password must be at least 6 characters','error'); return; }
+  }
+  currentRegisterStep = step;
+  showStep(step);
+}
+
+function showStep(step) {
+  [1,2,3].forEach(i => {
+    document.getElementById('step-'+i).classList.toggle('active', i===step);
+    const dot = document.getElementById('sd'+i);
+    if (i < step) { dot.classList.remove('active'); dot.classList.add('done'); }
+    else if (i === step) { dot.classList.add('active'); dot.classList.remove('done'); }
+    else { dot.classList.remove('active','done'); }
+  });
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  if (!email || !pass) { showToast('Please enter email and password','error'); return; }
+  // Demo: accept anything
+  const name = email.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  currentUser = { name: name||'Demo User', email, college:'SJCE Mysore', dept:'CSE', year:'3rd Year', initials: (name.split(' ').map(w=>w[0]).join('').slice(0,2)||'DU').toUpperCase() };
+  localStorage.setItem('campusync_user', JSON.stringify(currentUser));
+  showToast('Welcome back, '+currentUser.name+'! 👋','success');
+  showApp();
+}
+
+function doRegister() {
+  const name = document.getElementById('r-name').value.trim();
+  const email = document.getElementById('r-email').value.trim();
+  const college = document.getElementById('r-college').value;
+  const dept = document.getElementById('r-dept').value;
+  const year = document.getElementById('r-year').value;
+  if (!name||!email) { showToast('Please fill required fields','error'); return; }
+  currentUser = {
+    name, email,
+    college: college||'SJCE Mysore',
+    dept: dept||'CSE',
+    year: year||'3rd Year',
+    initials: name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase()
+  };
+  localStorage.setItem('campusync_user', JSON.stringify(currentUser));
+  showToast('Account created! Welcome to CampuSync 🎉','success');
+  showApp();
+}
+
+function logout() {
+  localStorage.removeItem('campusync_user');
+  currentUser = null;
+  document.getElementById('appRoot').style.display = 'none';
+  document.getElementById('authPage').style.display = 'none';
+  document.getElementById('landingPage').style.display = 'block';
+  showToast('Logged out successfully','info');
+}
+
+/* ============================================================
+   APP SHOW
+============================================================ */
+function showApp() {
+  document.getElementById('authPage').style.display = 'none';
+  document.getElementById('landingPage').style.display = 'none';
+  document.getElementById('appRoot').style.display = 'flex';
+  // Update sidebar user info
+  if (currentUser) {
+    document.getElementById('sidebar-name').textContent = currentUser.name;
+    document.getElementById('sidebar-role').textContent = (currentUser.dept||'CSE') + ' · ' + (currentUser.college||'SJCE').split(' ')[0];
+    const initials = currentUser.initials || 'U';
+    document.getElementById('sidebar-avatar').textContent = initials;
+    document.getElementById('profile-avatar-preview').textContent = initials;
+    if (currentUser.name) {
+      document.getElementById('p-name').value = currentUser.name;
+    }
+  }
+  // Render pages
+  renderDashPartners();
+  renderPartnersGrid(PARTNERS_DATA);
+  renderRequests();
+  renderCollabs();
+  renderInternships();
+  renderEvents();
+  renderPortfolio();
+  navigate('dashboard');
+}
+
+/* ============================================================
+   NAVIGATION
+============================================================ */
+const PAGE_TITLES = {
+  dashboard:'Dashboard', partners:'Find Partners', requests:'Requests',
+  collabs:'My Collaborations', internships:'Internships',
+  events:'Events & Hackathons', portfolio:'Portfolio', profile:'Edit Profile'
+};
+
+function navigate(page) {
+  // Hide all pages
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+page)?.classList.add('active');
+  // Update sidebar
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.querySelector(`.nav-item[data-page="${page}"]`)?.classList.add('active');
+  // Update topbar
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[page]||page;
+  currentPage = page;
+  // Close mobile sidebar
+  if (window.innerWidth <= 900) closeSidebar();
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function toggleSidebar() {
+  const s = document.getElementById('sidebar');
+  const o = document.getElementById('mobileOverlay');
+  s.classList.toggle('open');
+  o.classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('mobileOverlay').classList.remove('open');
+}
+
+/* ============================================================
+   THEME
+============================================================ */
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  const icon = isDark ? '☀️' : '🌙';
+  ['themeBtn','themeBtn2','landingThemeBtn'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = icon;
+  });
+}
+
+/* ============================================================
+   TOAST
+============================================================ */
+function showToast(msg, type='info') {
+  const icons = {success:'✅',error:'❌',info:'ℹ️'};
+  const t = document.createElement('div');
+  t.className = `toast ${type}`;
+  t.innerHTML = `<span>${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(t);
+  setTimeout(()=>t.style.opacity='0',3000);
+  setTimeout(()=>t.remove(),3500);
+}
+
+/* ============================================================
+   RENDER FUNCTIONS
+============================================================ */
+function partnerCardHTML(p, compact=false) {
+  const statusColor = p.status==='available'?'badge-green':'badge-orange';
+  const statusLabel = p.status==='available'?'Available':'Busy';
+  return `
+  <div class="partner-card card-hover" ${compact?'':'style="animation:fadeIn 0.4s ease"'}>
+    <div class="partner-header">
+      <div class="avatar avatar-md" style="background:linear-gradient(${p.gradient})">${p.initials}</div>
+      <div class="partner-info">
+        <h3>${p.name}</h3>
+        <p>${p.college} · ${p.dept} · ${p.year}</p>
+      </div>
+      <span class="badge ${statusColor}">${statusLabel}</span>
+    </div>
+    <p style="font-size:13px;color:var(--c-muted);line-height:1.5">${p.bio}</p>
+    <div class="partner-skills">
+      ${p.skills.slice(0,4).map(s=>`<span class="skill-tag">${s}</span>`).join('')}
+    </div>
+    <div class="partner-footer">
+      <div class="match-score">Match <span>${p.match}%</span></div>
+      <button class="btn btn-primary btn-sm" onclick='openRequestModal(${JSON.stringify(p)})'>🤝 Connect</button>
+    </div>
+  </div>`;
+}
+
+function renderDashPartners() {
+  const el = document.getElementById('dash-partners');
+  if (!el) return;
+  const top3 = PARTNERS_DATA.sort((a,b)=>b.match-a.match).slice(0,3);
+  el.innerHTML = top3.map(p=>partnerCardHTML(p,true)).join('');
+}
+
+function renderPartnersGrid(data) {
+  const el = document.getElementById('partners-grid');
+  if (!el) return;
+  const count = document.getElementById('partner-count');
+  if (data.length===0) {
+    el.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center;padding:48px;color:var(--c-muted)">
+      <div style="font-size:48px;margin-bottom:12px">🔍</div>
+      <div style="font-size:16px">No students found matching your filters</div>
+      <div style="font-size:13px;margin-top:8px">Try removing some filters</div>
+    </div>`;
+    if (count) count.textContent = 'No results found';
+    return;
+  }
+  el.innerHTML = data.map(p=>partnerCardHTML(p)).join('');
+  if (count) count.textContent = `Showing ${data.length} student${data.length!==1?'s':''}`;
+}
+
+function filterPartners() {
+  const search = (document.getElementById('partner-search')?.value||'').toLowerCase();
+  const college = document.getElementById('filter-college')?.value||'';
+  const dept = document.getElementById('filter-dept')?.value||'';
+  const year = document.getElementById('filter-year')?.value||'';
+  const filtered = PARTNERS_DATA.filter(p => {
+    if (search && !p.name.toLowerCase().includes(search) && !p.primary.toLowerCase().includes(search) && !p.skills.join(' ').toLowerCase().includes(search)) return false;
+    if (college && p.college !== college) return false;
+    if (dept && p.dept !== dept) return false;
+    if (year && p.year !== year) return false;
+    if (activeSkillFilter && !p.skills.some(s=>s.toLowerCase().includes(activeSkillFilter.toLowerCase()))) return false;
+    return true;
+  });
+  renderPartnersGrid(filtered);
+}
+
+function setSkillFilter(el, skill) {
+  document.querySelectorAll('#skill-filters .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  activeSkillFilter = skill;
+  filterPartners();
+}
+
+function handleSearch(val) {
+  if (currentPage === 'partners') {
+    document.getElementById('partner-search').value = val;
+    filterPartners();
+  }
+}
+
+function renderRequests() {
+  const inEl = document.getElementById('req-incoming');
+  const outEl = document.getElementById('req-outgoing');
+  if (inEl) inEl.innerHTML = INCOMING_REQUESTS.map(r=>`
+    <div class="request-card">
+      <div class="avatar avatar-md" style="background:linear-gradient(${r.gradient});flex-shrink:0">${r.initials}</div>
+      <div class="request-info">
+        <h4>${r.from}</h4>
+        <div class="text-muted" style="margin-bottom:6px">${r.college}</div>
+        <div style="font-size:13px;margin-bottom:4px"><strong>Project:</strong> ${r.project}</div>
+        <div style="font-size:13px;margin-bottom:8px"><strong>Your role:</strong> ${r.role}</div>
+        <div style="font-size:13px;color:var(--c-muted);font-style:italic;">"${r.msg}"</div>
+        <div class="request-actions">
+          <button class="btn btn-green btn-sm" onclick="acceptRequest(${r.id})">✅ Accept</button>
+          <button class="btn btn-ghost btn-sm" onclick="declineRequest(${r.id})">✕ Decline</button>
+          <span style="font-size:11px;color:var(--c-muted);align-self:center;margin-left:4px">${r.time}</span>
+        </div>
+      </div>
+    </div>`).join('');
+
+  const statusBadge = s => {
+    if (s==='accepted') return '<span class="badge badge-green">✅ Accepted</span>';
+    if (s==='rejected') return '<span class="badge badge-red">✕ Declined</span>';
+    return '<span class="badge badge-yellow">⏳ Pending</span>';
+  };
+  if (outEl) outEl.innerHTML = OUTGOING_REQUESTS.map(r=>`
+    <div class="request-card">
+      <div class="avatar avatar-md" style="background:linear-gradient(${r.gradient});flex-shrink:0">${r.initials}</div>
+      <div class="request-info">
+        <h4>${r.to}</h4>
+        <div class="text-muted" style="margin-bottom:6px">${r.college}</div>
+        <div style="font-size:13px;margin-bottom:4px"><strong>Project:</strong> ${r.project}</div>
+        <div style="font-size:13px"><strong>Their role:</strong> ${r.role}</div>
+        <div style="display:flex;align-items:center;gap:12px;margin-top:10px">
+          ${statusBadge(r.status)}
+          <span style="font-size:11px;color:var(--c-muted)">${r.time}</span>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function switchReqTab(el, tab) {
+  document.querySelectorAll('#page-requests .filter-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('req-incoming').style.display = tab==='incoming'?'flex':'none';
+  document.getElementById('req-outgoing').style.display = tab==='outgoing'?'flex':'none';
+}
+
+function acceptRequest(id) {
+  const req = INCOMING_REQUESTS.find(r=>r.id===id);
+  if (!req) return;
+  showToast(`✅ Accepted request from ${req.from}! Collaboration started.`,'success');
+  const idx = INCOMING_REQUESTS.indexOf(req);
+  INCOMING_REQUESTS.splice(idx,1);
+  renderRequests();
+}
+function declineRequest(id) {
+  const req = INCOMING_REQUESTS.find(r=>r.id===id);
+  if (!req) return;
+  showToast(`Request from ${req.from} declined`,'info');
+  const idx = INCOMING_REQUESTS.indexOf(req);
+  INCOMING_REQUESTS.splice(idx,1);
+  renderRequests();
+}
+
+function renderCollabs() {
+  const aEl = document.getElementById('active-collabs');
+  const dEl = document.getElementById('done-collabs');
+  if (aEl) aEl.innerHTML = ACTIVE_COLLABS.map(c=>`
+    <div class="collab-item">
+      <div class="collab-num" style="background:linear-gradient(${c.gradient})">${c.num}</div>
+      <div class="collab-info" style="flex:1">
+        <h4>${c.title}</h4>
+        <p>With ${c.partner} · Your role: ${c.role} · Since ${c.since}</p>
+        <div style="margin-top:8px">
+          <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+            <span style="font-size:12px;color:var(--c-muted)">Progress</span>
+            <span style="font-size:12px;font-weight:700;color:var(--c-accent)">${c.progress}%</span>
+          </div>
+          <div class="progress-wrap"><div class="progress-bar" style="width:${c.progress}%"></div></div>
+        </div>
+      </div>
+      <span class="collab-status-pill badge badge-cyan">🔥 Active</span>
+    </div>`).join('');
+
+  if (dEl) dEl.innerHTML = DONE_COLLABS.map(c=>`
+    <div class="collab-item">
+      <div class="collab-num" style="background:linear-gradient(${c.gradient})">${c.num}</div>
+      <div class="collab-info" style="flex:1">
+        <h4>${c.title}</h4>
+        <p>With ${c.partner} · Your role: ${c.role} · Completed ${c.date}</p>
+      </div>
+      <div style="display:flex;gap:8px;align-self:flex-start">
+        <span class="collab-status-pill badge badge-green">✅ Done</span>
+        ${c.cert?`<button class="btn btn-outline btn-sm" onclick="showToast('📄 Certificate downloaded!','success')">📄 Cert</button>`:''}
+      </div>
+    </div>`).join('');
+}
+
+function renderInternships() {
+  const el = document.getElementById('internships-grid');
+  if (!el) return;
+  el.innerHTML = INTERNSHIPS_DATA.map(i=>`
+    <div class="intern-card card-hover">
+      <div class="intern-company">
+        <div class="company-logo">${i.emoji}</div>
+        <div>
+          <div style="font-weight:700;font-size:15px">${i.company}</div>
+          <div class="text-muted">${i.dept}</div>
+        </div>
+        ${i.badge?`<span class="badge ${i.badge==='Hot'?'badge-red':'badge-cyan'}" style="margin-left:auto">${i.badge}</span>`:''}
+      </div>
+      <div style="font-family:var(--font-head);font-size:15px;font-weight:700;margin-bottom:10px">${i.role}</div>
+      <div class="intern-meta">
+        <span>📍 ${i.location}</span>
+        <span>⏱️ ${i.duration}</span>
+        <span>💰 ${i.stipend}</span>
+        <span>🖥️ ${i.type}</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">
+        ${i.skills.map(s=>`<span class="skill-tag">${s}</span>`).join('')}
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span style="font-size:12px;color:var(--c-red)">🔔 Deadline: ${i.deadline}</span>
+        <button class="btn btn-primary btn-sm" onclick="showToast('✅ Applied to ${i.company}! Good luck!','success')">Apply Now</button>
+      </div>
+    </div>`).join('');
+}
+
+function renderEvents() {
+  const el = document.getElementById('events-grid');
+  if (!el) return;
+  el.innerHTML = EVENTS_DATA.map(e=>`
+    <div class="event-card card-hover">
+      <div class="event-banner" style="background:${e.banner}">${e.emoji}</div>
+      <div class="event-body">
+        <div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap">
+          <span class="badge badge-purple">${e.type}</span>
+          ${e.badge?`<span class="badge badge-cyan">${e.badge}</span>`:''}
+          <span class="badge badge-orange">${e.mode}</span>
+        </div>
+        <div class="event-title">${e.title}</div>
+        <div class="event-meta">
+          <span>🏢 ${e.org}</span>
+          <span>📅 ${e.date}</span>
+          <span>📍 ${e.location}</span>
+          <span>🏆 Prize: ${e.prize}</span>
+        </div>
+        <div class="event-footer">
+          <span style="font-size:12px;color:var(--c-red)">🔔 Reg: ${e.deadline}</span>
+          <button class="btn btn-purple btn-sm" onclick='openEventModal(${JSON.stringify(e)})'>Register →</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderPortfolio() {
+  const el = document.getElementById('portfolio-grid');
+  if (el) el.innerHTML = PORTFOLIO_DATA.map(p=>`
+    <div class="portfolio-project card-hover">
+      <div class="project-banner">${p.emoji}</div>
+      <div class="project-body">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+          <div class="project-title">${p.title}</div>
+          <span class="badge ${p.status==='completed'?'badge-green':'badge-cyan'}">${p.status}</span>
+        </div>
+        <p style="font-size:13px;color:var(--c-muted);line-height:1.5">${p.desc}</p>
+        <div class="project-stack">
+          ${p.stack.map(s=>`<span class="skill-tag">${s}</span>`).join('')}
+        </div>
+        <div style="font-size:12px;color:var(--c-muted);margin-bottom:10px">👥 ${p.collab} collaborators</div>
+        <div class="project-links">
+          ${p.github?`<button class="btn btn-ghost btn-sm" onclick="showToast('Opening GitHub repo...','info')">⌥ GitHub</button>`:''}
+          ${p.live?`<button class="btn btn-outline btn-sm" onclick="showToast('Opening live demo...','info')">🔗 Live Demo</button>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+
+  const certsEl = document.getElementById('certs-list');
+  if (certsEl) certsEl.innerHTML = CERTS_DATA.map(c=>`
+    <div style="display:flex;align-items:center;gap:14px;padding:14px;background:var(--c-surface);border:1px solid var(--c-border);border-radius:var(--radius-sm)">
+      <div style="font-size:28px">${c.emoji}</div>
+      <div style="flex:1">
+        <div style="font-weight:700;font-size:14px">${c.title}</div>
+        <div style="font-size:12px;color:var(--c-muted)">${c.project} · ${c.date}</div>
+        <div style="font-size:12px;color:var(--c-muted)">With: ${c.collab}</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="showToast('📄 Certificate downloaded!','success')">📥 Download</button>
+    </div>`).join('');
+}
+
+/* ============================================================
+   MODALS
+============================================================ */
+function openRequestModal(partner) {
+  selectedPartner = partner;
+  document.getElementById('modal-avatar').textContent = partner.initials;
+  document.getElementById('modal-avatar').style.background = `linear-gradient(${partner.gradient})`;
+  document.getElementById('modal-name').textContent = partner.name;
+  document.getElementById('modal-role').textContent = partner.college + ' · ' + partner.dept + ' · ' + partner.year;
+  document.getElementById('requestModal').classList.add('open');
+}
+
+function submitRequest() {
+  const project = document.getElementById('req-project').value.trim();
+  const msg = document.getElementById('req-msg').value.trim();
+  if (!project) { showToast('Please enter a project title','error'); return; }
+  closeModal('requestModal');
+  showToast(`🚀 Request sent to ${selectedPartner.name}!`,'success');
+  // Add to outgoing
+  OUTGOING_REQUESTS.unshift({
+    id: Date.now(), to: selectedPartner.name,
+    initials: selectedPartner.initials, college: selectedPartner.college + ' · ' + selectedPartner.dept,
+    project: project, role: document.getElementById('req-role').value,
+    status: 'pending', time: 'Just now', gradient: selectedPartner.gradient
+  });
+  // Reset
+  document.getElementById('req-project').value = '';
+  document.getElementById('req-msg').value = '';
+}
+
+function openEventModal(event) {
+  document.getElementById('event-modal-title').textContent = 'Register for ' + event.title;
+  document.getElementById('event-modal-body').innerHTML = `
+    <div style="background:${event.banner};border-radius:var(--radius-sm);padding:20px;text-align:center;font-size:36px;margin-bottom:16px">${event.emoji}</div>
+    <div style="font-size:14px;color:var(--c-muted);line-height:1.7">
+      <div><strong>📅 Date:</strong> ${event.date}</div>
+      <div><strong>📍 Venue:</strong> ${event.location}</div>
+      <div><strong>🏆 Prize:</strong> ${event.prize}</div>
+      <div><strong>🔔 Last date:</strong> ${event.deadline}</div>
+    </div>
+    <div style="margin-top:16px;padding:12px;background:rgba(0,229,255,0.08);border:1px solid rgba(0,229,255,0.2);border-radius:var(--radius-sm);font-size:13px;color:var(--c-muted)">
+      💡 Your CampuSync profile will be shared with the organizers for verification.
+    </div>`;
+  document.getElementById('eventModal').classList.add('open');
+}
+
+function confirmEvent() {
+  closeModal('eventModal');
+  showToast('🎉 Successfully registered! Check your email for confirmation.','success');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+/* ============================================================
+   PROFILE
+============================================================ */
+function saveProfile() {
+  const name = document.getElementById('p-name').value.trim();
+  if (name && currentUser) {
+    currentUser.name = name;
+    currentUser.initials = name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+    localStorage.setItem('campusync_user', JSON.stringify(currentUser));
+    document.getElementById('sidebar-name').textContent = name;
+    document.getElementById('sidebar-avatar').textContent = currentUser.initials;
+    document.getElementById('profile-avatar-preview').textContent = currentUser.initials;
+  }
+  showToast('✅ Profile saved successfully!','success');
+}
+
+function previewPhoto(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const av = document.getElementById('profile-avatar-preview');
+    av.style.backgroundImage = `url(${e.target.result})`;
+    av.style.backgroundSize = 'cover';
+    av.style.backgroundPosition = 'center';
+    av.textContent = '';
+  };
+  reader.readAsDataURL(file);
+  showToast('✅ Photo uploaded!','success');
+}
+
+function addSkill() {
+  const input = document.getElementById('skill-input');
+  const skill = input.value.trim();
+  if (!skill) return;
+  const el = document.createElement('span');
+  el.className = 'skill-tag';
+  el.style.cursor = 'pointer';
+  el.title = 'Click to remove';
+  el.textContent = skill + ' ✕';
+  el.onclick = () => el.remove();
+  document.getElementById('skills-display').appendChild(el);
+  input.value = '';
+  showToast(`Skill "${skill}" added!`,'success');
+}
+
+// Close modals on overlay click
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) {
+    e.target.classList.remove('open');
+  }
+});
+</script>
+</body>
+</html>
